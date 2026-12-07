@@ -31,6 +31,9 @@ def register():
 
     return render_template("register.html")
 
+@app.route("/catalog")
+def catalog():
+    return render_template("catalog.html")
 
 if __name__ == "__main__":
     app.run(port=5001)

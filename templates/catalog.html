@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Catalog · Bookstore{% endblock %}
+
+{% block content %}
+{% set catalog_books = books|default([]) %}
+{% set categories = ["Science", "Art", "Religion", "History", "Geography"] %}
+{% set search = request.args.get("q", "") %}
+{% set category = request.args.get("category", "") %}
+{% set author = request.args.get("author", "") %}
+{% set publisher = request.args.get("publisher", "") %}
+
+<section class="catalog-page" aria-labelledby="catalog-title">
+    <header class="catalog-heading">
+        <h1 id="catalog-title">Book catalog</h1>
+        <p>Search by title or ISBN, or narrow your results with the filters.</p>
+    </header>
+
+    <form class="catalog-filters" method="get" action="/catalog">
+        <div class="form-field form-field--wide">
+            <label for="q">Title or ISBN</label>
+            <input id="q" name="q" type="search" value="{{ search }}">
+        </div>
+
+        <div class="form-field">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+                <option value="">All categories</option>
+                {% for option in categories %}
+                    <option value="{{ option }}"{% if option == category %} selected{% endif %}>
+                        {{ option }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-field">
+            <label for="author">Author</label>
+            <input id="author" name="author" type="search" value="{{ author }}">
+        </div>
+
+        <div class="form-field">
+            <label for="publisher">Publisher</label>
+            <input id="publisher" name="publisher" type="search" value="{{ publisher }}">
+        </div>
+
+        <div class="catalog-filter-actions form-field--wide">
+            <button class="button button--primary" type="submit">Search books</button>
+            {% if search or category or author or publisher %}
+                <a class="button button--secondary" href="/catalog">Clear filters</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <section class="catalog-results" aria-labelledby="results-title">
+        <h2 id="results-title">Books</h2>
+
+        {% if catalog_books %}
+            <ul class="book-grid">
+                {% for book in catalog_books %}
+                    <li class="catalog-card">
+                        <p class="catalog-card__category">{{ book.category }}</p>
+                        <h3>{{ book.title }}</h3>
+
+                        {% if book.author_names %}
+                            <p class="catalog-card__author">{{ book.author_names }}</p>
+                        {% endif %}
+
+                        <div class="catalog-card__meta">
+                            <strong>{{ "%.2f"|format(book.selling_price) }}</strong>
+
+                            {% if book.stock_quantity > 0 %}
+                                <span class="stock-status stock-status--available">In stock</span>
+                            {% else %}
+                                <span class="stock-status">Out of stock</span>
+                            {% endif %}
+                        </div>
+
+                        <a
+                            class="button button--secondary"
+                            href="/catalog/{{ book.isbn }}"
+                            aria-label="View details for {{ book.title }}"
+                        >View details</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="catalog-empty">
+                {% if search or category or author or publisher %}
+                    <p>No books match your search. Try a different term or clear the filters.</p>
+                {% else %}
+                    <p>No books are available in the catalog yet.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

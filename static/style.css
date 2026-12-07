@@ -249,7 +249,8 @@ a:focus-visible {
 }
 
 .form-field input,
-.form-field textarea {
+.form-field textarea,
+.form-field select {
     width: 100%;
     min-width: 0;
     min-height: 3rem;
@@ -266,7 +267,8 @@ a:focus-visible {
 }
 
 .form-field input:focus-visible,
-.form-field textarea:focus-visible {
+.form-field textarea:focus-visible,
+.form-field select:focus-visible {
     outline: 2px solid var(--green-dark);
     outline-offset: 3px;
 }
@@ -313,9 +315,116 @@ a:focus-visible {
     grid-column: 1 / -1;
 }
 
+/* Catalog */
+.catalog-page {
+    width: min(100% - 3rem, 72rem);
+    margin-inline: auto;
+    padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+
+.catalog-heading h1 {
+    margin: 0;
+    font: 400 clamp(2.75rem, 6vw, 4.5rem)/1.05 var(--serif);
+    letter-spacing: -0.045em;
+}
+
+.catalog-heading p {
+    margin: 0.75rem 0 1.5rem;
+    color: var(--muted);
+}
+
+.catalog-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    background: #fffdf8;
+}
+
+.catalog-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+}
+
+.catalog-filter-actions button {
+    cursor: pointer;
+}
+
+.catalog-results {
+    margin-top: 2rem;
+}
+
+.catalog-results h2 {
+    margin: 0 0 0.85rem;
+    font: 400 1.85rem/1.2 var(--serif);
+}
+
+.book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.catalog-card,
+.catalog-empty {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    background: #fffdf8;
+}
+
+.catalog-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow-wrap: anywhere;
+}
+
+.catalog-card h3 {
+    margin: 0.3rem 0;
+    font: 400 1.55rem/1.2 var(--serif);
+}
+
+.catalog-card__category,
+.catalog-card__author,
+.catalog-empty p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.catalog-card__category {
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+
+.catalog-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    margin-top: auto;
+    padding-block: 1rem;
+}
+
+.stock-status {
+    color: #7c3024;
+    font-size: 0.9rem;
+}
+
+.stock-status--available {
+    color: var(--green-dark);
+}
+
 @media (max-width: 48rem) {
     .site-header__inner,
-    .home-hero {
+    .home-hero,
+    .catalog-page {
         width: min(100% - 2rem, 36rem);
     }
 
@@ -334,7 +443,8 @@ a:focus-visible {
 }
 
 @media (max-width: 36rem) {
-    .register-grid {
+    .register-grid,
+    .catalog-filters {
         grid-template-columns: 1fr;
     }
 }
