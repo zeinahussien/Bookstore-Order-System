@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Create an account · Bookstore{% endblock %}
+
+{% block content %}
+{% set values = form|default({}, true) %}
+
+<section class="login-page register-page" aria-labelledby="register-title">
+    <div class="login-card">
+        <h1 id="register-title">Create an account</h1>
+        <p class="login-intro">Create a customer account to shop and track your orders.</p>
+
+        {% if error %}
+            <p class="login-error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form class="login-form" method="post" action="/register">
+            <div class="register-grid">
+                <div class="form-field">
+                    <label for="first_name">First name</label>
+                    <input
+                        id="first_name"
+                        name="first_name"
+                        type="text"
+                        value="{{ values.get('first_name', '') }}"
+                        autocomplete="given-name"
+                        maxlength="80"
+                        required
+                    >
+                </div>
+
+                <div class="form-field">
+                    <label for="last_name">Last name</label>
+                    <input
+                        id="last_name"
+                        name="last_name"
+                        type="text"
+                        value="{{ values.get('last_name', '') }}"
+                        autocomplete="family-name"
+                        maxlength="80"
+                        required
+                    >
+                </div>
+
+                <div class="form-field">
+                    <label for="email">Email address</label>
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        value="{{ values.get('email', '') }}"
+                        autocomplete="email"
+                        maxlength="254"
+                        required
+                    >
+                </div>
+
+                <div class="form-field">
+                    <label for="phone">Phone number</label>
+                    <input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        value="{{ values.get('phone', '') }}"
+                        autocomplete="tel"
+                        maxlength="30"
+                        required
+                    >
+                </div>
+
+                <div class="form-field form-field--wide">
+                    <label for="shipping_address">Shipping address</label>
+                    <textarea
+                        id="shipping_address"
+                        name="shipping_address"
+                        autocomplete="street-address"
+                        rows="3"
+                        maxlength="500"
+                        required
+                    >{{ values.get('shipping_address', '') }}</textarea>
+                </div>
+
+                <div class="form-field">
+                    <label for="username">Username</label>
+                    <input
+                        id="username"
+                        name="username"
+                        type="text"
+                        value="{{ values.get('username', '') }}"
+                        autocomplete="username"
+                        maxlength="50"
+                        required
+                    >
+                </div>
+
+                <div class="form-field">
+                    <label for="password">Password</label>
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autocomplete="new-password"
+                        required
+                    >
+                </div>
+            </div>
+
+            <button class="button button--primary login-submit" type="submit">
+                Create an account
+            </button>
+        </form>
+
+        <p class="login-register">
+            Already have an account? <a href="/login">Sign in</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

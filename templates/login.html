@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in · Bookstore{% endblock %}
+
+{% block content %}
+<section class="login-page" aria-labelledby="login-title">
+    <div class="login-card">
+        <h1 id="login-title">Sign in</h1>
+        <p class="login-intro">Enter your username and password to continue.</p>
+
+        {% if error %}
+            <p class="login-error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form class="login-form" method="post" action="/login">
+            <div class="form-field">
+                <label for="username">Username</label>
+                <input
+                    id="username"
+                    name="username"
+                    type="text"
+                    value="{{ username|default('') }}"
+                    autocomplete="username"
+                    required
+                >
+            </div>
+
+            <div class="form-field">
+                <label for="password">Password</label>
+                <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <button class="button button--primary login-submit" type="submit">
+                Sign in
+            </button>
+        </form>
+
+        <p class="login-register">
+            New to the bookstore? <a href="/register">Create an account</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

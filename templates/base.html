@@ -1,0 +1,65 @@
+{% set account_role = role|default(session.get('role', ''), true)|lower %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Home · Bookstore{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="wordmark" href="/" aria-label="Bookstore home">
+                <span class="wordmark__icon" aria-hidden="true"></span>
+                Bookstore
+            </a>
+
+            <nav class="site-nav" aria-label="Main navigation">
+                {% if account_role == 'admin' %}
+                    <a href="/inventory">Inventory</a>
+                {% elif account_role == 'customer' %}
+                    <a href="/catalog">Catalog</a>
+                {% else %}
+                    <a href="/login">Sign in</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main id="main-content">
+        {% block content %}
+        <section class="home-hero" aria-labelledby="home-title">
+            <div class="home-hero__body">
+                {% if account_role == 'admin' %}
+                    <h1 id="home-title">Manage your bookstore.</h1>
+                    <p>Check stock, update the catalog, and review publisher orders.</p>
+                    <div class="home-hero__actions">
+                        <a class="button button--primary" href="/inventory">Manage inventory</a>
+                    </div>
+                {% else %}
+                    <h1 id="home-title">Find your next read.</h1>
+                    <p>Browse the catalog, check what’s in stock, and keep track of your orders.</p>
+                    <div class="home-hero__actions">
+                        {% if account_role == 'customer' %}
+                            <a class="button button--primary" href="/catalog">Browse books</a>
+                        {% else %}
+                            <a class="button button--primary" href="/login">Sign in</a>
+                            <a class="button button--secondary" href="/register">Create an account</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="book-art" aria-hidden="true">
+                <span class="book book--forest"></span>
+                <span class="book book--ochre"></span>
+                <span class="book book--clay"></span>
+            </div>
+        </section>
+        {% endblock %}
+    </main>
+</body>
+</html>
