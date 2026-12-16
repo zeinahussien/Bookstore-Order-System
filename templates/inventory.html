@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory · Bookstore{% endblock %}
+
+{% block content %}
+{% set inventory_books = books|default([], true) %}
+{% set search = request.args.get("q", "") %}
+
+<section class="inventory-page" aria-labelledby="inventory-title">
+    <header class="inventory-heading">
+        <div>
+            <h1 id="inventory-title">Inventory</h1>
+            <p>Check stock levels and update your bookstore’s catalog.</p>
+        </div>
+
+        <div class="inventory-actions">
+            <a class="button button--secondary" href="/publisher-orders">
+                Publisher orders
+            </a>
+            <a class="button button--secondary" href="/reports">Reports</a>
+            <a class="button button--primary" href="/inventory/add">Add book</a>
+        </div>
+    </header>
+
+    <form class="inventory-search" method="get" action="/inventory">
+        <div class="form-field">
+            <label for="inventory-search">Search by title or ISBN</label>
+            <input
+                id="inventory-search"
+                name="q"
+                type="search"
+                value="{{ search }}"
+            >
+        </div>
+
+        <button class="button button--primary" type="submit">Search</button>
+
+        {% if search %}
+            <a class="button button--secondary" href="/inventory">Clear search</a>
+        {% endif %}
+    </form>
+
+    <section class="inventory-results" aria-labelledby="inventory-results-title">
+        <h2 id="inventory-results-title">Books in inventory</h2>
+
+        {% if inventory_books %}
+            <div
+                class="inventory-table-wrap"
+                role="region"
+                aria-labelledby="inventory-results-title"
+                tabindex="0"
+            >
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Book</th>
+                            <th scope="col">ISBN</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Price</th>
+                            <th scope="col">In stock</th>
+                            <th scope="col">Reorder threshold</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for book in inventory_books %}
+                            <tr>
+                                <th scope="row">{{ book.title }}</th>
+                                <td class="inventory-isbn">{{ book.isbn }}</td>
+                                <td>{{ book.category }}</td>
+                                <td>{{ "%.2f"|format(book.selling_price) }}</td>
+                                <td>
+                                    {{ book.stock_quantity }}
+
+                                    {% if book.stock_quantity == 0 %}
+                                        <span class="stock-status inventory-stock">
+                                            Out of stock
+                                        </span>
+                                    {% elif book.stock_quantity < book.reorder_threshold %}
+                                        <span class="stock-status inventory-stock">
+                                            Below threshold
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ book.reorder_threshold }}</td>
+                                <td>
+                                    <a
+                                        class="inventory-edit"
+                                        href="/inventory/{{ book.isbn }}/edit"
+                                        aria-label="Edit {{ book.title }}"
+                                    >Edit</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="catalog-empty">
+                {% if search %}
+                    <p>No books match your search. Try a different title or ISBN.</p>
+                {% else %}
+                    <p>No books are in the inventory yet.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

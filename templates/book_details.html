@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Book details · Bookstore{% endblock %}
+
+{% block content %}
+<section class="book-details" aria-labelledby="book-title">
+    <a class="book-details__back" href="{{ url_for('catalog') }}">
+        &larr; Back to catalog
+    </a>
+
+    {% if book %}
+        <header class="book-details__heading">
+            <p class="book-details__category">{{ book.category }}</p>
+            <h1 id="book-title">{{ book.title }}</h1>
+
+            {% if book.author_names %}
+                <p class="book-details__authors">By {{ book.author_names }}</p>
+            {% endif %}
+        </header>
+
+        <div class="book-details__grid">
+            <section class="book-details__panel" aria-labelledby="book-info-title">
+                <h2 id="book-info-title">Book information</h2>
+
+                <dl class="book-details__info">
+                    <dt>ISBN</dt>
+                    <dd>{{ book.isbn }}</dd>
+
+                    <dt>Publisher</dt>
+                    <dd>{{ book.publisher_name }}</dd>
+
+                    <dt>Publication year</dt>
+                    <dd>{{ book.publication_year }}</dd>
+                </dl>
+            </section>
+
+            <section class="book-details__panel" aria-labelledby="purchase-title">
+                <h2 id="purchase-title">Price and availability</h2>
+                <p class="book-details__price">
+                    {{ "%.2f"|format(book.selling_price) }}
+                </p>
+
+                {% if book.stock_quantity > 0 %}
+                    <p class="stock-status stock-status--available">
+                        {{ book.stock_quantity }} in stock
+                    </p>
+
+                    <form class="book-details__form" method="post" action="/cart/add">
+                        <input type="hidden" name="isbn" value="{{ book.isbn }}">
+
+                        <div class="form-field book-details__quantity">
+                            <label for="quantity">Quantity</label>
+                            <input
+                                id="quantity"
+                                name="quantity"
+                                type="number"
+                                min="1"
+                                max="{{ book.stock_quantity }}"
+                                step="1"
+                                value="1"
+                                required
+                            >
+                        </div>
+
+                        <button class="button button--primary" type="submit">
+                            Add to cart
+                        </button>
+                    </form>
+                {% else %}
+                    <p class="stock-status">Out of stock</p>
+                {% endif %}
+            </section>
+        </div>
+    {% else %}
+        <header class="book-details__heading">
+            <h1 id="book-title">Book details</h1>
+        </header>
+
+        <div class="catalog-empty">
+            <p>Details for ISBN {{ isbn }} are currently unavailable.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
