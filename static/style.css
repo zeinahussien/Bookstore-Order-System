@@ -641,3 +641,35 @@ a:focus-visible {
         flex-basis: 100%;
     }
 }
+
+.site-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+}
+
+.site-nav form {
+    margin: 0;
+}
+
+.site-nav .button {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.8rem;
+    border-color: var(--line);
+    border-radius: 0.35rem;
+    background: transparent;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.site-nav .button:hover {
+    background: #e8ebdf;
+}
+
+@media (max-width: 24rem) {
+    .site-nav {
+        flex-wrap: wrap;
+        gap: 0.4rem 0.65rem;
+    }
+}
