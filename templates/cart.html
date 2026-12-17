@@ -3,16 +3,57 @@
 {% block title %}Cart · Bookstore{% endblock %}
 
 {% block content %}
+{% set cart_items = items|default([], true) %}
+
 <section class="catalog-page" aria-labelledby="cart-title">
     <header class="catalog-heading">
         <h1 id="cart-title">Your cart</h1>
     </header>
 
-    <div class="catalog-results catalog-empty">
-        <p>Your cart is empty.</p>
-        <a class="button button--secondary" href="{{ url_for('catalog') }}">
-            Browse books
-        </a>
+    <div class="catalog-results">
+        {% if cart_items %}
+            <div class="inventory-table-wrap"
+                 role="region"
+                 aria-labelledby="cart-title"
+                 tabindex="0">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Book</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Unit price</th>
+                            <th scope="col">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in cart_items %}
+                            <tr>
+                                <th scope="row">{{ item.title }}</th>
+                                <td>{{ item.quantity }}</td>
+                                <td>{{ "%.2f"|format(item.unit_price) }}</td>
+                                <td>{{ "%.2f"|format(item.subtotal) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th scope="row" colspan="3">Cart total</th>
+                            <td><strong>{{ "%.2f"|format(cart_total) }}</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        {% else %}
+            <div class="catalog-empty">
+                <p>Your cart is empty.</p>
+            </div>
+        {% endif %}
     </div>
+
+    <p>
+        <a class="button button--secondary" href="{{ url_for('catalog') }}">
+            Continue browsing
+        </a>
+    </p>
 </section>
 {% endblock %}
