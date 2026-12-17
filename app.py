@@ -187,7 +187,27 @@ def inventory():
     if session.get("role", "").lower() != "admin":
         abort(403)
 
-    return render_template("inventory.html")
+    search = request.args.get("q", "").strip()
+
+    query = """
+        SELECT isbn, title, category, selling_price,
+               stock_quantity, reorder_threshold
+        FROM dbo.Books
+    """
+    params = []
+
+    if search:
+        query += "\nWHERE title LIKE ? OR isbn = ?"
+        params = [f"%{search}%", search]
+
+    query += "\nORDER BY title, isbn"
+
+    with closing(get_connection()) as conn:
+        cursor = conn.cursor()
+        cursor.execute(query, params)
+        books = cursor.fetchall()
+
+    return render_template("inventory.html", books=books)
 
 @app.route("/catalog/<isbn>")
 def book_details(isbn):
