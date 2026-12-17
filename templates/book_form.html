@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Add book · Bookstore{% endblock %}
+
+{% block content %}
+<section class="login-page register-page" aria-labelledby="book-form-title">
+    <div class="login-card">
+        <h1 id="book-form-title">Add book</h1>
+        <p class="login-intro">
+            <a href="{{ url_for('inventory') }}">Back to inventory</a>
+        </p>
+
+        {% if error %}
+            <p class="login-error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form class="login-form" method="post" action="{{ url_for('inventory_add') }}">
+            <div class="register-grid">
+                <div class="form-field form-field--wide">
+                    <label for="title">Title</label>
+                    <input id="title" name="title" type="text"
+                           value="{{ form.get('title', '') }}" maxlength="250" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="isbn">ISBN (13 digits)</label>
+                    <input id="isbn" name="isbn" type="text" inputmode="numeric"
+                           value="{{ form.get('isbn', '') }}"
+                           pattern="[0-9]{13}" maxlength="13" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="publication_year">Publication year</label>
+                    <input id="publication_year" name="publication_year" type="number"
+                           value="{{ form.get('publication_year', '') }}"
+                           min="1" max="9999" step="1" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="publisher_id">Publisher</label>
+                    <select id="publisher_id" name="publisher_id" required>
+                        <option value="">Select a publisher</option>
+                        {% for publisher in publishers %}
+                            <option value="{{ publisher.publisher_id }}"
+                                {% if form.get('publisher_id') == publisher.publisher_id|string %}
+                                    selected
+                                {% endif %}>
+                                {{ publisher.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="category">Category</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select a category</option>
+                        {% for category in categories %}
+                            <option value="{{ category }}"
+                                {% if form.get('category') == category %}selected{% endif %}>
+                                {{ category }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-field form-field--wide">
+                    <label for="author_ids">Authors</label>
+                    <select id="author_ids" name="author_ids" multiple
+                            size="4" aria-describedby="author-help" required>
+                        {% for author in authors %}
+                            <option value="{{ author.author_id }}"
+                                {% if author.author_id|string in selected_authors %}selected{% endif %}>
+                                {{ author.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <small id="author-help">
+                        Select at least one author. On Windows, hold Ctrl to select multiple.
+                    </small>
+                </div>
+
+                <div class="form-field form-field--wide">
+                    <label for="selling_price">Selling price</label>
+                    <input id="selling_price" name="selling_price" type="number"
+                           value="{{ form.get('selling_price', '') }}"
+                           min="0.01" max="99999999.99" step="0.01" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="stock_quantity">Stock quantity</label>
+                    <input id="stock_quantity" name="stock_quantity" type="number"
+                           value="{{ form.get('stock_quantity', '0') }}"
+                           min="0" max="2147483647" step="1" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="reorder_threshold">Reorder threshold</label>
+                    <input id="reorder_threshold" name="reorder_threshold" type="number"
+                           value="{{ form.get('reorder_threshold', '0') }}"
+                           min="0" max="2147483647" step="1" required>
+                </div>
+            </div>
+
+            <button class="button button--primary login-submit" type="submit">
+                Save book
+            </button>
+        </form>
+    </div>
+</section>
+{% endblock %}

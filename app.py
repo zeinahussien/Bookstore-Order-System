@@ -4,6 +4,7 @@ from contextlib import closing
 import pyodbc
 from flask import Flask, redirect, render_template, request, session, url_for, abort
 from werkzeug.security import check_password_hash, generate_password_hash
+from decimal import Decimal, InvalidOperation
 
 from db import get_connection
 
@@ -243,6 +244,121 @@ def book_details(isbn):
 @app.route("/cart")
 def cart():
     return render_template("cart.html")
+
+@app.route("/inventory/add", methods=["GET", "POST"])
+def inventory_add():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    if session.get("role", "").lower() != "admin":
+        abort(403)
+
+    categories = ("Science", "Art", "Religion", "History", "Geography")
+    form = request.form
+    selected_authors = list(dict.fromkeys(form.getlist("author_ids")))
+    error = None
+    status = 200
+
+    with closing(get_connection()) as conn:
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT publisher_id, name FROM dbo.Publishers ORDER BY name")
+        publishers = cursor.fetchall()
+
+        cursor.execute("SELECT author_id, name FROM dbo.Authors ORDER BY name")
+        authors = cursor.fetchall()
+
+        if request.method == "POST":
+            isbn = form.get("isbn", "").strip()
+            title = form.get("title", "").strip()
+            publisher_id = form.get("publisher_id", "")
+            category = form.get("category", "")
+
+            year = form.get("publication_year", type=int)
+            stock = form.get("stock_quantity", type=int)
+            threshold = form.get("reorder_threshold", type=int)
+
+            try:
+                price = Decimal(form.get("selling_price", ""))
+            except InvalidOperation:
+                price = None
+
+            publisher_ids = {str(publisher.publisher_id) for publisher in publishers}
+            author_ids = {str(author.author_id) for author in authors}
+
+            if len(isbn) != 13 or not isbn.isascii() or not isbn.isdigit():
+                error = "Enter an ISBN with exactly 13 digits."
+            elif not title or len(title) > 250:
+                error = "Enter a title of up to 250 characters."
+            elif publisher_id not in publisher_ids:
+                error = "Select a publisher."
+            elif not selected_authors or any(
+                author_id not in author_ids for author_id in selected_authors
+            ):
+                error = "Select at least one author."
+            elif category not in categories:
+                error = "Select a category."
+            elif year is None or not 1 <= year <= 9999:
+                error = "Enter a publication year between 1 and 9999."
+            elif (
+                price is None
+                or not price.is_finite()
+                or not 0 < price <= Decimal("99999999.99")
+                or price != price.quantize(Decimal("0.01"))
+            ):
+                error = "Enter a positive price with up to two decimal places."
+            elif (
+                stock is None
+                or threshold is None
+                or not 0 <= stock <= 2147483647
+                or not 0 <= threshold <= 2147483647
+            ):
+                error = "Enter valid nonnegative whole numbers for stock and threshold."
+
+            if error:
+                status = 400
+            else:
+                try:
+                    cursor.execute(
+                        """
+                        INSERT INTO dbo.Books (
+                            isbn, title, publisher_id, publication_year,
+                            selling_price, category, stock_quantity, reorder_threshold
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        isbn, title, int(publisher_id), year,
+                        price, category, stock, threshold,
+                    )
+
+                    cursor.executemany(
+                        "INSERT INTO dbo.BookAuthors (isbn, author_id) VALUES (?, ?)",
+                        [(isbn, int(author_id)) for author_id in selected_authors],
+                    )
+
+                    conn.commit()
+                    return redirect(url_for("inventory"))
+
+                except pyodbc.IntegrityError as exc:
+                    conn.rollback()
+                    if "(2601)" in str(exc) or "(2627)" in str(exc):
+                        error = "A book with this ISBN already exists."
+                        status = 409
+                    elif "(547)" in str(exc):
+                        error = "The book could not be saved. Check the publisher and authors."
+                        status = 409
+                    else:
+                        raise
+
+    return render_template(
+        "book_form.html",
+        publishers=publishers,
+        authors=authors,
+        categories=categories,
+        form=form,
+        selected_authors=selected_authors,
+        error=error,
+    ), status
 
 
 if __name__ == "__main__":
