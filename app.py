@@ -1,8 +1,12 @@
-from flask import Flask, render_template, request
+import os
+
+from flask import Flask, render_template, request, redirect, url_for, session
 from contextlib import closing
 from db import get_connection
+from features.accounts import register_user, authenticate_user
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-only-change-this-key")
 
 
 @app.route("/")
@@ -13,25 +17,52 @@ def home():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        return render_template(
-            "login.html",
-            error="Sign-in is unavailable until the database is connected.",
-            username=request.form.get("username", ""),
-        ), 503
-
+        username = request.form.get("username", "")
+        password = request.form.get("password", "")
+        user = authenticate_user(username, password)
+        if user is None:
+            return render_template(
+                "login.html",
+                error="Invalid username or password.",
+                username=username
+            ), 401
+        session.clear()
+        session["user_id"] = user["user_id"]
+        session["username"] = user["username"]
+        session["first_name"] = user["first_name"]
+        session["role"] = user["role"]
+        return redirect(url_for("home"))
     return render_template("login.html")
 
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        return render_template(
-            "register.html",
-            error="Registration is unavailable until the database is connected.",
-            form=request.form,
-        ), 503
+        try:
+            register_user(
+                username=request.form.get("username"),
+                password=request.form.get("password"),
+                first_name=request.form.get("first_name"),
+                last_name=request.form.get("last_name"),
+                email=request.form.get("email"),
+                phone=request.form.get("phone"),
+                shipping_address=request.form.get("shipping_address")
+            )
+            return redirect(url_for("login", registered=1))
+        except ValueError as e:
+            return render_template(
+                "register.html",
+                error=str(e),
+                form=request.form,
+            ), 400    
 
     return render_template("register.html")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
 
 @app.route("/catalog")
 def catalog():

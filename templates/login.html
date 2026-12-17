@@ -7,7 +7,9 @@
     <div class="login-card">
         <h1 id="login-title">Sign in</h1>
         <p class="login-intro">Enter your username and password to continue.</p>
-
+        {% if request.args.get('registered') %}
+            <p class="login-success">Account created successfully! You can now sign in.</p>
+        {% endif %}
         {% if error %}
             <p class="login-error" role="alert">{{ error }}</p>
         {% endif %}

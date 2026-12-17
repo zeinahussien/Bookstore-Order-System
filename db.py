@@ -7,3 +7,4 @@ def get_connection():
         "database=Bookstore_Order_System;"
         "trusted_connection=yes;" ## Use windows authintication
     )
+    return conn
