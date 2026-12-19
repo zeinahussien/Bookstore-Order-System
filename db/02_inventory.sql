@@ -2,22 +2,6 @@ USE Bookstore_Order_System;
 
 
 GO
-CREATE TABLE PublisherOrders (
-    publisher_order_id INT           IDENTITY (1, 1) PRIMARY KEY,
-    isbn               VARCHAR (13)  NOT NULL,
-    publisher_id       INT           NOT NULL,
-    quantity           INT           NOT NULL,
-    status             VARCHAR (9)   DEFAULT 'Pending' NOT NULL,
-    ordered_at         DATETIME2 (0) DEFAULT SYSDATETIME() NOT NULL,
-    confirmed_at       DATETIME2 (0) NULL,
-    CONSTRAINT FK_PublisherOrders_Books FOREIGN KEY (isbn) REFERENCES Books (isbn),
-    CONSTRAINT FK_PublisherOrders_Publishers FOREIGN KEY (publisher_id) REFERENCES Publishers (publisher_id),
-    CONSTRAINT CK_PublisherOrders_Quantity CHECK (quantity > 0),
-    CONSTRAINT CK_PublisherOrders_Status CHECK (status IN ('Pending', 'Confirmed'))
-);
-
-
-GO
 CREATE TRIGGER trg_books_preventNegativeStock
     ON Books
     INSTEAD OF UPDATE
