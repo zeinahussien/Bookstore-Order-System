@@ -1,26 +1,124 @@
 {% extends "base.html" %}
+
 {% block title %}Reports · Bookstore{% endblock %}
-{% block content %}<section class="catalog-page"><header class="catalog-heading"><h1>Sales reports</h1></header>
-{% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
-<form method="get" class="catalog-filters"><div class="form-field"><label for="start">Start date</label><input type="date" name="start" id="start" value="{{ start }}" required></div><div class="form-field"><label for="end">End date</label><input type="date" name="end" id="end" value="{{ end }}" required></div><div class="catalog-filter-actions"><button class="button button--primary">Generate report</button></div></form>
-{% if sales %}<section class="catalog-results"><h2>Sales in selected period</h2><p>Copies sold: {{ sales.total_books_sold }}</p><p>Total revenue: {{ "%.2f"|format(sales.total_sales) }}</p></section>{% endif %}
-<section class="catalog-results" aria-labelledby="reorder-count-title">
-    <h2 id="reorder-count-title">Publisher reorder count</h2>
 
-    <form method="get" action="{{ url_for('reports') }}" class="inventory-search">
-        <div class="form-field">
-            <label for="report-isbn">Book ISBN</label>
-            <input id="report-isbn" name="isbn" type="text"
-                   value="{{ isbn }}" inputmode="numeric"
-                   pattern="[0-9]{13}" maxlength="13" required>
-        </div>
+{% block content %}
+<section class="catalog-page" aria-labelledby="reports-title">
+    <header class="inventory-heading">
+        <h1 id="reports-title">Reports</h1>
+        <a class="button button--secondary" href="{{ url_for('inventory') }}">
+            Back to inventory
+        </a>
+    </header>
 
-        <button class="button button--primary" type="submit">Look up</button>
-    </form>
-
-    {% if reorder_count is not none %}
-        <p>Publisher orders for ISBN {{ isbn }}: <strong>{{ reorder_count }}</strong></p>
+    {% if error %}
+        <p class="login-error" role="alert">{{ error }}</p>
     {% endif %}
+
+    <section class="catalog-results" aria-labelledby="sales-title">
+        <h2 id="sales-title">Sales in a selected period</h2>
+
+        <form method="get" action="{{ url_for('reports') }}" class="inventory-search">
+            <div class="form-field">
+                <label for="start">Start date</label>
+                <input id="start" name="start" type="date" value="{{ start }}" required>
+            </div>
+
+            <div class="form-field">
+                <label for="end">End date</label>
+                <input id="end" name="end" type="date" value="{{ end }}" required>
+            </div>
+
+            <button class="button button--primary" type="submit">Generate report</button>
+        </form>
+
+        {% if sales %}
+            <p>Copies sold: <strong>{{ sales.total_books_sold }}</strong></p>
+            <p>Total revenue: <strong>{{ "%.2f"|format(sales.total_sales) }}</strong></p>
+        {% endif %}
+    </section>
+
+    <section class="catalog-results" aria-labelledby="top-customers-title">
+        <h2 id="top-customers-title">Top five customers in the last three months</h2>
+
+        {% if customers %}
+            <div class="inventory-table-wrap"
+                 role="region" aria-labelledby="top-customers-title" tabindex="0">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Total spent</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in customers %}
+                            <tr>
+                                <th scope="row">{{ customer.first_name }} {{ customer.last_name }}</th>
+                                <td>{{ "%.2f"|format(customer.total_spent) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="catalog-empty">
+                <p>No purchases in this period.</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="catalog-results" aria-labelledby="reorder-count-title">
+        <h2 id="reorder-count-title">Publisher reorder count</h2>
+
+        <form method="get" action="{{ url_for('reports') }}" class="inventory-search">
+            <div class="form-field">
+                <label for="report-isbn">Book ISBN</label>
+                <input id="report-isbn" name="isbn" type="text"
+                       value="{{ isbn }}" inputmode="numeric"
+                       pattern="[0-9]{13}" maxlength="13" required>
+            </div>
+
+            <button class="button button--primary" type="submit">Look up</button>
+        </form>
+
+        {% if reorder_count is not none %}
+            <p>Publisher orders for ISBN {{ isbn }}: <strong>{{ reorder_count }}</strong></p>
+        {% endif %}
+    </section>
+
+    <section class="catalog-results" aria-labelledby="pending-orders-title">
+        <h2 id="pending-orders-title">Pending publisher orders</h2>
+
+        {% if pending_orders %}
+            <div class="inventory-table-wrap"
+                 role="region" aria-labelledby="pending-orders-title" tabindex="0">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Order ID</th>
+                            <th scope="col">ISBN</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Order date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order_id, book_isbn, quantity, ordered_at in pending_orders %}
+                            <tr>
+                                <th scope="row">{{ order_id }}</th>
+                                <td class="inventory-isbn">{{ book_isbn }}</td>
+                                <td>{{ quantity }}</td>
+                                <td>{{ ordered_at.strftime('%d %b %Y, %H:%M') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="catalog-empty">
+                <p>No pending publisher orders.</p>
+            </div>
+        {% endif %}
+    </section>
 </section>
-<section class="catalog-results"><h2>Top five customers in the last three months</h2>
-{% if customers %}<div class="inventory-table-wrap"><table class="inventory-table"><thead><tr><th>Customer</th><th>Total spent</th></tr></thead><tbody>{% for customer in customers %}<tr><td>{{ customer.first_name }} {{ customer.last_name }}</td><td>{{ "%.2f"|format(customer.total_spent) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>No purchases in this period.</p>{% endif %}</section></section>{% endblock %}
+{% endblock %}

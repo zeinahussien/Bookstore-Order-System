@@ -1,4 +1,4 @@
--- Reprt 1: All pending publishers orders (oldest first)
+-- query: pending_publisher_orders
 SELECT Publisher_order_id, isbn, quantity, ordered_at
 FROM PublisherOrders
 Where STATUS = 'Pending'

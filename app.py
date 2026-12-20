@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 from db import get_connection
 from datetime import date
 from features.shopping import execute_cart, cart_error
-from features.reports import publisher_order_count, sales_report, top_customers
+from features.reports import publisher_order_count, sales_report, top_customers, pending_publisher_orders
 from features.accounts import get_user_by_id, update_profile, update_password
 
 app = Flask(__name__)
@@ -372,6 +372,7 @@ def reports():
         error=error,
         isbn=isbn,
         reorder_count=reorder_count,
+        pending_orders=pending_publisher_orders(),
     )
 
 @app.route("/inventory/add", methods=["GET", "POST"])

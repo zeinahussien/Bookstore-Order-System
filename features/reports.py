@@ -24,3 +24,9 @@ def publisher_order_count(isbn):
         cursor.execute(QUERIES["publisher_order_count"], isbn)
         row = cursor.fetchone()
         return row.times_ordered
+
+def pending_publisher_orders():
+    with closing(get_connection()) as conn:
+        cursor = conn.cursor()
+        cursor.execute(QUERIES["pending_publisher_orders"])
+        return cursor.fetchall()
