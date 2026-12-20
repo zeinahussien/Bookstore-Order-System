@@ -534,5 +534,59 @@ def confirm_delivery(order_id):
 
     return redirect(url_for("publisher_orders"))
 
+@app.route("/inventory/<isbn>/edit")
+def edit_book(isbn):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+        
+    if session.get("role", "").lower() != "admin":
+        abort(403)
+
+    query = """
+        SELECT isbn, title, publisher_id, publication_year, category, selling_price, stock_quantity, reorder_threshold
+        FROM dbo.Books
+        WHERE isbn = ?
+    """
+
+    with closing(get_connection()) as conn:
+        cursor = conn.cursor()
+        cursor.execute(query, isbn)
+        book = cursor.fetchone()
+
+        if book is None:
+            abort(404)
+
+        cursor.execute(
+            "SELECT author_id FROM dbo.BookAuthors WHERE isbn = ?", isbn,
+        )
+        selected_authors = [str(row.author_id) for row in cursor.fetchall()]
+
+        cursor.execute("SELECT publisher_id, name FROM dbo.Publishers ORDER BY name")
+        publishers = cursor.fetchall()
+
+        cursor.execute("SELECT author_id, name FROM dbo.Authors ORDER BY name")
+        authors = cursor.fetchall()
+
+    form = {
+        "isbn": book.isbn,
+        "title": book.title,
+        "publisher_id": str(book.publisher_id),
+        "publication_year": book.publication_year,
+        "category": book.category,
+        "selling_price": str(book.selling_price),
+        "stock_quantity": book.stock_quantity,
+        "reorder_threshold": book.reorder_threshold,
+    }
+
+    return render_template(
+        "book_form.html",
+        form=form,
+        publishers=publishers,
+        authors=authors,
+        categories=("Science", "Art", "Religion", "History", "Geography"),
+        selected_authors=selected_authors,
+        is_edit=True,
+    )
+    
 if __name__ == "__main__":
     app.run(port=5001)
