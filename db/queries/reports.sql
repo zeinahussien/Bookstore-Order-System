@@ -24,3 +24,39 @@ WHERE o.ordered_at >= DATEADD(MONTH, -3, SYSDATETIME())
   AND o.ordered_at <= SYSDATETIME()
 GROUP BY u.user_id, u.first_name, u.last_name
 ORDER BY total_spent DESC, u.user_id;
+
+-- query: top_books_by_category
+WITH BookSales AS (
+  SELECT
+      b.isbn,
+      b.title,
+      b.category,
+      SUM(i.quantity) AS total_sold
+  FROM dbo.Books AS b
+  INNER JOIN dbo.CustomerOrderItems AS i
+      ON b.isbn = i.isbn
+  INNER JOIN dbo.CustomerOrders AS o
+      ON i.order_id = o.order_id
+  WHERE b.category = ?
+  GROUP BY b.isbn, b.title, b.category
+),
+RankedBooks AS (
+  SELECT
+      isbn,
+      title,
+      category,
+      total_sold,
+      ROW_NUMBER() OVER (
+          Partition BY category
+          ORDER BY total_sold DESC, title ASC
+      ) AS book_rank
+  FROM BookSales
+)
+SELECT
+    category,
+    isbn,
+    title,
+    total_sold
+FROM RankedBooks
+WHERE book_rank <= 3
+ORDER BY category, book_rank

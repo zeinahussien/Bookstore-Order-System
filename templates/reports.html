@@ -120,5 +120,55 @@
             </div>
         {% endif %}
     </section>
+
+    <section class="catalog-results" aria-labelledby="top-books-title">
+        <h2 id="top-books-title">Top three selling books in a category</h2>
+
+        <form method="get" action="{{ url_for('reports') }}" class="inventory-search">
+            <div class="form-field">
+                <label for="category">Select category</label>
+                <select id="category" name="category" required>
+                    <option value="">Choose a category</option>
+                    {% for item in categories %}
+                        <option value="{{ item }}" {% if category == item %}selected{% endif %}>
+                            {{ item }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button class="button button--primary" type="submit">Generate report</button>
+        </form>
+
+        {% if category %}
+            {% if books_by_category %}
+                <div class="inventory-table-wrap"
+                     role="region" aria-labelledby="top-books-title" tabindex="0">
+                    <table class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">ISBN</th>
+                                <th scope="col">Book title</th>
+                                <th scope="col">Copies sold</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for book in books_by_category %}
+                                <tr>
+                                    <td class="inventory-isbn">{{ book.isbn }}</td>
+                                    <td>{{ book.title }}</td>
+                                    <td>{{ book.total_sold }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="catalog-empty">
+                    <p>No sales available for {{ category }} yet.</p>
+                </div>
+            {% endif %}
+        {% endif %}
+    </section>
 </section>
 {% endblock %}

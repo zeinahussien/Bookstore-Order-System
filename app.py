@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 from db import get_connection
 from datetime import date
 from features.shopping import execute_cart, cart_error
-from features.reports import publisher_order_count, sales_report, top_customers, pending_publisher_orders
+from features.reports import publisher_order_count, sales_report, top_customers, pending_publisher_orders, top_books_by_category
 from features.accounts import get_user_by_id, update_profile, update_password
 
 app = Flask(__name__)
@@ -362,6 +362,9 @@ def reports():
 
     if isbn:
         reorder_count = publisher_order_count(isbn)
+    category = request.args.get("category", "").strip()
+    categories = ("Science", "Art", "Religion", "History", "Geography")
+    books_by_category = top_books_by_category(category) if category in categories else []
 
     return render_template(
         "reports.html",
@@ -373,6 +376,9 @@ def reports():
         isbn=isbn,
         reorder_count=reorder_count,
         pending_orders=pending_publisher_orders(),
+        books_by_category=books_by_category,
+        category=category,
+        categories=categories,
     )
 
 @app.route("/inventory/add", methods=["GET", "POST"])

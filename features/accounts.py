@@ -13,8 +13,8 @@ def register_user(username, password, first_name, last_name, email, phone, shipp
     phone = (phone or "").strip() or None
     shipping_address = (shipping_address or "").strip() or None
 
-    if not all([username, password, first_name, last_name, email]):
-        raise ValueError("Required fields cannot be empty")
+    if not all([username, password, first_name, last_name, email, phone, shipping_address]):
+        raise ValueError("All fields are required")
     if len(username) > 50:
         raise ValueError("Username cannot exceed 50 characters")
     if len(password) < 8:
@@ -23,9 +23,9 @@ def register_user(username, password, first_name, last_name, email, phone, shipp
         raise ValueError("Name too long")
     if len(email) > 254: 
         raise ValueError("Email too long")
-    if phone and len(phone) > 30:
+    if len(phone) > 30:
         raise ValueError("Phone number too long")
-    if shipping_address and len(shipping_address) > 500:
+    if len(shipping_address) > 500:
         raise ValueError("Shipping address too long")
 
     password_hash = generate_password_hash(password)
@@ -111,15 +111,15 @@ def update_profile(user_id, first_name, last_name, email, phone, shipping_addres
     phone = (phone or "").strip() or None
     shipping_address = (shipping_address or "").strip() or None
 
-    if not all([first_name, last_name, email]):
-        raise ValueError("Required fields cannot be empty")
+    if not all([first_name, last_name, email, phone, shipping_address]):
+        raise ValueError("All fields are required")
     if len(first_name) > 80 or len(last_name) > 80:
         raise ValueError("Name too long")
     if len(email) > 254:
         raise ValueError("Email too long")
-    if phone and len(phone) > 30:
+    if len(phone) > 30:
         raise ValueError("Phone number too long")
-    if shipping_address and len(shipping_address) > 500:
+    if len(shipping_address) > 500:
         raise ValueError("Shipping address too long")
 
     try:
@@ -146,9 +146,10 @@ def update_profile(user_id, first_name, last_name, email, phone, shipping_addres
 
 def update_password(user_id, current_password, new_password):
     """Update user password after verifying the current password."""
-    if len(new_password) < 8:
+    if not new_password or len(new_password) < 8:
         raise ValueError("New password must be at least 8 characters long")
-
+    if not current_password:
+        return False
     with closing(get_connection()) as conn:
         cursor = conn.cursor()
         cursor.execute(

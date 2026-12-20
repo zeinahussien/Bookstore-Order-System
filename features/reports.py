@@ -30,3 +30,10 @@ def pending_publisher_orders():
         cursor = conn.cursor()
         cursor.execute(QUERIES["pending_publisher_orders"])
         return cursor.fetchall()
+
+
+def top_books_by_category(category):
+    with closing(get_connection()) as conn:
+        cursor = conn.cursor()
+        cursor.execute(QUERIES["top_books_by_category"], category)
+        return cursor.fetchall()
