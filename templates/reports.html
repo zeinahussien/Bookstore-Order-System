@@ -4,5 +4,23 @@
 {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
 <form method="get" class="catalog-filters"><div class="form-field"><label for="start">Start date</label><input type="date" name="start" id="start" value="{{ start }}" required></div><div class="form-field"><label for="end">End date</label><input type="date" name="end" id="end" value="{{ end }}" required></div><div class="catalog-filter-actions"><button class="button button--primary">Generate report</button></div></form>
 {% if sales %}<section class="catalog-results"><h2>Sales in selected period</h2><p>Copies sold: {{ sales.total_books_sold }}</p><p>Total revenue: {{ "%.2f"|format(sales.total_sales) }}</p></section>{% endif %}
+<section class="catalog-results" aria-labelledby="reorder-count-title">
+    <h2 id="reorder-count-title">Publisher reorder count</h2>
+
+    <form method="get" action="{{ url_for('reports') }}" class="inventory-search">
+        <div class="form-field">
+            <label for="report-isbn">Book ISBN</label>
+            <input id="report-isbn" name="isbn" type="text"
+                   value="{{ isbn }}" inputmode="numeric"
+                   pattern="[0-9]{13}" maxlength="13" required>
+        </div>
+
+        <button class="button button--primary" type="submit">Look up</button>
+    </form>
+
+    {% if reorder_count is not none %}
+        <p>Publisher orders for ISBN {{ isbn }}: <strong>{{ reorder_count }}</strong></p>
+    {% endif %}
+</section>
 <section class="catalog-results"><h2>Top five customers in the last three months</h2>
 {% if customers %}<div class="inventory-table-wrap"><table class="inventory-table"><thead><tr><th>Customer</th><th>Total spent</th></tr></thead><tbody>{% for customer in customers %}<tr><td>{{ customer.first_name }} {{ customer.last_name }}</td><td>{{ "%.2f"|format(customer.total_spent) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>No purchases in this period.</p>{% endif %}</section></section>{% endblock %}

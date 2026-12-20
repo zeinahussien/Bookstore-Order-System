@@ -22,7 +22,8 @@
                     <a href="/inventory">Inventory</a>
                 {% elif account_role == 'customer' %}
                     <a href="/catalog">Catalog</a>
-                    <a href="{{ url_for('cart') }}">Cart</a>
+                    <a href="{{ url_for('cart') }}">Cart</a> 
+                    <a href="{{ url_for('profile') }}">Profile</a>
                     <a href="/orders">Order history</a>
                 {% else %}
                     <a href="/login">Sign in</a>

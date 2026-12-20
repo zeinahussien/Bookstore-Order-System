@@ -17,3 +17,10 @@ def top_customers():
         cursor = conn.cursor()
         cursor.execute(QUERIES["top_customers"])
         return cursor.fetchall()
+
+def publisher_order_count(isbn):
+    with closing(get_connection()) as conn:
+        cursor = conn.cursor()
+        cursor.execute(QUERIES["publisher_order_count"], isbn)
+        row = cursor.fetchone()
+        return row.times_ordered

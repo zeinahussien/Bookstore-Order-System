@@ -9,7 +9,8 @@ from decimal import Decimal, InvalidOperation
 from db import get_connection
 from datetime import date
 from features.shopping import execute_cart, cart_error
-from features.reports import sales_report, top_customers
+from features.reports import publisher_order_count, sales_report, top_customers
+from features.accounts import get_user_by_id, update_profile, update_password
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["BOOKSTORE_SECRET_KEY"]
@@ -335,20 +336,43 @@ def orders():
 def reports():
     if "user_id" not in session:
         return redirect(url_for("login"))
+
     if session.get("role", "").lower() != "admin":
         abort(403)
+
     start = request.args.get("start", "")
     end = request.args.get("end", "")
-    sales = error = None
+    isbn = request.args.get("isbn", "").strip()
+
+    sales = None
+    error = None
+    reorder_count = None
+
     if start or end:
         try:
-            start_date, end_date = date.fromisoformat(start), date.fromisoformat(end)
+            start_date = date.fromisoformat(start)
+            end_date = date.fromisoformat(end)
+
             if start_date > end_date or end_date == date.max:
                 raise ValueError
+
             sales = sales_report(start_date, end_date)
         except ValueError:
             error = "Enter a valid start and end date."
-    return render_template("reports.html", sales=sales, customers=top_customers(), start=start, end=end, error=error)
+
+    if isbn:
+        reorder_count = publisher_order_count(isbn)
+
+    return render_template(
+        "reports.html",
+        sales=sales,
+        customers=top_customers(),
+        start=start,
+        end=end,
+        error=error,
+        isbn=isbn,
+        reorder_count=reorder_count,
+    )
 
 @app.route("/inventory/add", methods=["GET", "POST"])
 def inventory_add():
@@ -677,6 +701,87 @@ def edit_book(isbn):
         is_edit=True,
         error=error,
     ), status
-    
+
+
+@app.route("/profile", methods=["GET", "POST"])
+def profile():
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    if session.get("role", "").lower() != "customer":
+        abort(403)
+
+    user = get_user_by_id(user_id)
+
+    if user is None:
+        abort(404)
+
+    if request.method == "GET":
+        return render_template("accounts.html", user=user, form=user)
+
+    fields = ("first_name", "last_name", "email", "phone", "shipping_address")
+    form = {field: request.form.get(field, "").strip() for field in fields}
+
+    if not all(form.values()):
+        return render_template(
+            "accounts.html",
+            user=user,
+            form=form,
+            error="Please fill in all fields.",
+        ), 400
+
+    try:
+        updated = update_profile(user_id, **form)
+    except ValueError as error:
+        return render_template(
+            "accounts.html",
+            user=user,
+            form=form,
+            error=str(error),
+        ), 400
+
+    if not updated:
+        abort(404)
+
+    flash("Profile updated.", "success")
+    return redirect(url_for("profile"))
+
+@app.route("/profile/password", methods=["GET", "POST"])
+def change_password():
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    if session.get("role", "").lower() != "customer":
+        abort(403)
+
+    if request.method == "GET":
+        return render_template("change_password.html")
+
+    current_password = request.form.get("current_password", "")
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    if not all((current_password, new_password, confirm_password)):
+        error = "Please fill in all three password fields."
+    elif new_password != confirm_password:
+        error = "The new passwords do not match."
+    else:
+        try:
+            updated = update_password(user_id, current_password, new_password)
+        except ValueError as exc:
+            error = str(exc)
+        else:
+            if updated:
+                flash("Password updated.", "success")
+                return redirect(url_for("profile"))
+
+            error = "Your current password is incorrect."
+
+    return render_template("change_password.html", error=error), 400
+
 if __name__ == "__main__":
     app.run(port=5001)

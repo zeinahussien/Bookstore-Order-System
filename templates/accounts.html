@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}My profile · Bookstore{% endblock %}
+
+{% block content %}
+<section class="login-page register-page" aria-labelledby="profile-title">
+    <div class="login-card">
+        <h1 id="profile-title">My profile</h1>
+
+        {% if error %}
+            <p class="login-error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form class="login-form" method="post" action="{{ url_for('profile') }}">
+            <div class="register-grid">
+                <div class="form-field form-field--wide">
+                    <label for="username">Username</label>
+                    <input id="username" type="text" value="{{ user.username }}" readonly>
+                </div>
+
+                <div class="form-field">
+                    <label for="first_name">First name</label>
+                    <input id="first_name" name="first_name" type="text"
+                           value="{{ form.get('first_name') or '' }}"
+                           autocomplete="given-name" maxlength="80" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="last_name">Last name</label>
+                    <input id="last_name" name="last_name" type="text"
+                           value="{{ form.get('last_name') or '' }}"
+                           autocomplete="family-name" maxlength="80" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="email">Email address</label>
+                    <input id="email" name="email" type="email"
+                           value="{{ form.get('email') or '' }}"
+                           autocomplete="email" maxlength="254" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="phone">Phone number</label>
+                    <input id="phone" name="phone" type="tel"
+                           value="{{ form.get('phone') or '' }}"
+                           autocomplete="tel" maxlength="30" required>
+                </div>
+
+                <div class="form-field form-field--wide">
+                    <label for="shipping_address">Shipping address</label>
+                    <textarea id="shipping_address" name="shipping_address"
+                              autocomplete="street-address" rows="3"
+                              maxlength="500" required>{{ form.get('shipping_address') or '' }}</textarea>
+                </div>
+            </div>
+
+            <button class="button button--primary login-submit" type="submit">
+                Save changes
+            </button>
+        </form>
+        <p class="login-register">
+            <a href="{{ url_for('change_password') }}">Change password</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

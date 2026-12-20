@@ -4,7 +4,7 @@ FROM PublisherOrders
 Where STATUS = 'Pending'
 ORDER BY ordered_at ASC, publisher_order_id ASC;
 
---Report 2: Total times a specific book has been ordered
+-- query: publisher_order_count
 SELECT COUNT(*) AS times_ordered
 FROM PublisherOrders
 WHERE isbn = ?;
