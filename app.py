@@ -7,6 +7,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from decimal import Decimal, InvalidOperation
 
 from db import get_connection
+from datetime import date
+from features.shopping import execute_cart, cart_error
+from features.reports import sales_report, top_customers
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["BOOKSTORE_SECRET_KEY"]
@@ -113,6 +116,11 @@ def register():
 
 @app.route("/logout", methods=["POST"])
 def logout():
+    if session.get("role", "").lower() == "customer" and session.get("user_id"):
+        try:
+            execute_cart(session["user_id"], "clear")
+        except (pyodbc.Error, ValueError) as error:
+            return render_template("cart.html", error=cart_error(error)), 409
     session.clear()
     return redirect(url_for("home"))
 
@@ -241,9 +249,106 @@ def book_details(isbn):
 
     return render_template("book_details.html", isbn=isbn, book=book)
 
+def customer_required():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    if session.get("role", "").lower() != "customer":
+        abort(403)
+
+
 @app.route("/cart")
 def cart():
-    return render_template("cart.html")
+    denied = customer_required()
+    if denied:
+        return denied
+    return render_template("cart.html", items=execute_cart(session["user_id"], "view"),
+                           cart_total=execute_cart(session["user_id"], "total"),
+                           error=request.args.get("error"))
+
+
+@app.route("/cart/<action>", methods=["POST"])
+def cart_action(action):
+    denied = customer_required()
+    if denied:
+        return denied
+    if action not in ("add", "update", "remove", "clear"):
+        abort(404)
+    isbn = request.form.get("isbn", "")
+    quantity = request.form.get("quantity", type=int)
+    if action in ("add", "update") and (quantity is None or not 1 <= quantity <= 2147483647):
+        return redirect(url_for("cart", error="Quantity must be a positive whole number."))
+    if action != "clear" and (len(isbn) != 13 or not isbn.isascii() or not isbn.isdigit()):
+        return redirect(url_for("cart", error="Invalid ISBN."))
+    try:
+        execute_cart(session["user_id"], action, isbn, quantity)
+    except (pyodbc.Error, ValueError) as error:
+        return redirect(url_for("cart", error=cart_error(error)))
+    return redirect(url_for("cart"))
+
+
+@app.route("/checkout", methods=["GET", "POST"])
+def checkout():
+    denied = customer_required()
+    if denied:
+        return denied
+    customer_id = session["user_id"]
+    error = None
+    if request.method == "POST":
+        card = request.form.get("card_number", "").replace(" ", "").replace("-", "")
+        expiry = request.form.get("expiry", "")
+        checksum = 0
+        valid_card = card.isascii() and card.isdigit() and 13 <= len(card) <= 19
+        if valid_card:
+            for index, digit in enumerate(reversed(card)):
+                value = int(digit)
+                if index % 2:
+                    value *= 2
+                    if value > 9:
+                        value -= 9
+                checksum += value
+        try:
+            expiry_date = date.fromisoformat(expiry + "-01")
+            valid_expiry = expiry_date >= date.today().replace(day=1)
+        except ValueError:
+            valid_expiry = False
+        if not valid_card or checksum == 0 or checksum % 10 or not valid_expiry:
+            error = "Enter a valid test card number and expiry date."
+        else:
+            try:
+                order_id = execute_cart(customer_id, "checkout")
+                return redirect(url_for("orders", placed=order_id))
+            except (pyodbc.Error, ValueError) as exc:
+                error = cart_error(exc)
+    return render_template("checkout.html", items=execute_cart(customer_id, "view"),
+                           cart_total=execute_cart(customer_id, "total"), error=error)
+
+
+@app.route("/orders")
+def orders():
+    denied = customer_required()
+    if denied:
+        return denied
+    return render_template("orders.html", items=execute_cart(session["user_id"], "history"), placed=request.args.get("placed"))
+
+
+@app.route("/reports")
+def reports():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    if session.get("role", "").lower() != "admin":
+        abort(403)
+    start = request.args.get("start", "")
+    end = request.args.get("end", "")
+    sales = error = None
+    if start or end:
+        try:
+            start_date, end_date = date.fromisoformat(start), date.fromisoformat(end)
+            if start_date > end_date or end_date == date.max:
+                raise ValueError
+            sales = sales_report(start_date, end_date)
+        except ValueError:
+            error = "Enter a valid start and end date."
+    return render_template("reports.html", sales=sales, customers=top_customers(), start=start, end=end, error=error)
 
 @app.route("/inventory/add", methods=["GET", "POST"])
 def inventory_add():

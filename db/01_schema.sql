@@ -68,3 +68,34 @@ CREATE TABLE PublisherOrders (
 	CONSTRAINT CK_PublisherOrders_Quantity CHECK (quantity > 0),
 	CONSTRAINT CK_PublisherOrders_Status CHECK (status IN ('Pending', 'Confirmed'))
 );
+
+CREATE TABLE CartItems (
+	customer_id INT NOT NULL,
+	isbn VARCHAR(13) NOT NULL,
+	quantity INT NOT NULL,
+	CONSTRAINT PK_CartItems PRIMARY KEY (customer_id, isbn),
+	CONSTRAINT FK_CartItems_Users FOREIGN KEY (customer_id) REFERENCES Users(user_id),
+	CONSTRAINT FK_CartItems_Books FOREIGN KEY (isbn) REFERENCES Books(isbn),
+	CONSTRAINT CK_CartItems_Quantity CHECK (quantity > 0)
+);
+
+
+CREATE TABLE CustomerOrders (
+	order_id INT IDENTITY(1,1) PRIMARY KEY,
+	customer_id INT NOT NULL,
+	ordered_at DATETIME2(0) NOT NULL CONSTRAINT DF_CustomerOrders_OrderedAt DEFAULT SYSDATETIME(),
+	CONSTRAINT FK_CustomerOrders_Users FOREIGN KEY (customer_id) REFERENCES Users(user_id)
+);
+
+
+CREATE TABLE CustomerOrderItems (
+	order_id INT NOT NULL,
+	isbn VARCHAR(13) NOT NULL,
+	quantity INT NOT NULL,
+	unit_price DECIMAL(10,2) NOT NULL,
+	CONSTRAINT PK_CustomerOrderItems PRIMARY KEY (order_id, isbn),
+	CONSTRAINT FK_CustomerOrderItems_Orders FOREIGN KEY (order_id) REFERENCES CustomerOrders(order_id),
+	CONSTRAINT FK_CustomerOrderItems_Books FOREIGN KEY (isbn) REFERENCES Books(isbn),
+	CONSTRAINT CK_CustomerOrderItems_Quantity CHECK (quantity > 0),
+	CONSTRAINT CK_CustomerOrderItems_Price CHECK (unit_price > 0)
+);

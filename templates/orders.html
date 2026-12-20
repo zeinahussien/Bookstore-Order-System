@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Orders · Bookstore{% endblock %}
+{% block content %}<section class="catalog-page"><header class="catalog-heading"><h1>Your orders</h1></header>
+{% if placed %}<p>Order {{ placed }} placed successfully.</p>{% endif %}
+{% for group in items|groupby('order_id', case_sensitive=true)|reverse %}
+<div class="catalog-results"><h2>Order {{ group.grouper }} · {{ group.list[0].ordered_at }}</h2>
+<div class="inventory-table-wrap"><table class="inventory-table"><thead><tr><th>ISBN</th><th>Book</th><th>Quantity</th><th>Unit price</th><th>Subtotal</th></tr></thead><tbody>
+{% for item in group.list %}<tr><td>{{ item.isbn }}</td><td>{{ item.title }}</td><td>{{ item.quantity }}</td><td>{{ "%.2f"|format(item.unit_price) }}</td><td>{{ "%.2f"|format(item.subtotal) }}</td></tr>{% endfor %}
+</tbody></table></div><p>Order total: {{ "%.2f"|format(group.list[0].order_total) }}</p></div>
+{% else %}<p>You have no orders yet.</p>{% endfor %}
+</section>{% endblock %}
