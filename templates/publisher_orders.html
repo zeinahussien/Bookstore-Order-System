@@ -2,9 +2,9 @@
 
 {% block title %}Publisher Orders · Bookstore{% endblock %}
 
+{% block content %}
 {% set search = request.args.get("q", "").strip() %}
 
-{% block content %}
 <section class="inventory-page" aria-labelledby="publisher-orders-title">
     <header class="inventory-heading">
         <h1 id="publisher-orders-title">Publisher orders</h1>
@@ -14,23 +14,23 @@
     </header>
 
     <form class="inventory-search" method="get" action="{{ url_for('publisher_orders') }}">
-    <div class="form-field">
-        <label for="publisher-order-search">Search by book title or ISBN</label>
-        <input
-            id="publisher-order-search"
-            name="q"
-            type="search"
-            value="{{ search }}"
-        >
-    </div>
+        <div class="form-field">
+            <label for="publisher-order-search">Search by book title or ISBN</label>
+            <input
+                id="publisher-order-search"
+                name="q"
+                type="search"
+                value="{{ search }}"
+            >
+        </div>
 
-    <button class="button button--primary" type="submit">Search</button>
+        <button class="button button--primary" type="submit">Search</button>
 
-    {% if search %}
-        <a class="button button--secondary" href="{{ url_for('publisher_orders') }}">
-            Clear search
-        </a>
-    {% endif %}
+        {% if search %}
+            <a class="button button--secondary" href="{{ url_for('publisher_orders') }}">
+                Clear search
+            </a>
+        {% endif %}
     </form>
 
     <div class="inventory-results">
@@ -50,6 +50,7 @@
                             <th scope="col">Status</th>
                             <th scope="col">Ordered on</th>
                             <th scope="col">Confirmed on</th>
+                            <th scope="col">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -69,12 +70,25 @@
                                         &mdash;
                                     {% endif %}
                                 </td>
+                                <td>
+                                    {% if order.status == 'Pending' %}
+                                        <form method="post"
+                                              action="{{ url_for('confirm_delivery', order_id=order.publisher_order_id) }}">
+                                            <button class="button button--primary"
+                                                    type="submit"
+                                                    aria-label="Confirm delivery for order {{ order.publisher_order_id }}">
+                                                Confirm delivery
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        &mdash;
+                                    {% endif %}
+                                </td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
-
         {% else %}
             <div class="catalog-empty">
                 {% if search %}

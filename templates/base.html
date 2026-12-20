@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Home Â· Bookstore{% endblock %}</title>
+    <title>{% block title %}Home · Bookstore{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -23,7 +23,7 @@
                 {% elif account_role == 'customer' %}
                     <a href="/catalog">Catalog</a>
                     <a href="{{ url_for('cart') }}">Cart</a>
-                    <a href="{{ url_for('orders') }}">Orders</a>
+                    <a href="/orders">Order history</a>
                 {% else %}
                     <a href="/login">Sign in</a>
                 {% endif %}
@@ -40,6 +40,21 @@
     </header>
 
     <main id="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="toast-stack">
+                    {% for category, message in messages %}
+                        <div class="toast toast--{{ category }}" role="status">
+                            {% if category == 'success' %}
+                                <span class="toast__icon" aria-hidden="true">&#10003;</span>
+                            {% endif %}
+                            <p class="toast__message">{{ message }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
         {% block content %}
         <section class="home-hero" aria-labelledby="home-title">
             <div class="home-hero__body">
@@ -51,7 +66,7 @@
                     </div>
                 {% else %}
                     <h1 id="home-title">Find your next read.</h1>
-                    <p>Browse the catalog, check whatâ€™s in stock, and keep track of your orders.</p>
+                    <p>Browse the catalog, check what’s in stock, and keep track of your orders.</p>
                     <div class="home-hero__actions">
                         {% if account_role == 'customer' %}
                             <a class="button button--primary" href="/catalog">Browse books</a>

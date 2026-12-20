@@ -2,7 +2,7 @@ import os
 from contextlib import closing
 
 import pyodbc
-from flask import Flask, redirect, render_template, request, session, url_for, abort
+from flask import Flask, redirect, render_template, request, session, url_for, abort, flash
 from werkzeug.security import check_password_hash, generate_password_hash
 from decimal import Decimal, InvalidOperation
 
@@ -497,6 +497,42 @@ def publisher_orders():
     
     return render_template("publisher_orders.html", orders=orders)
     
+@app.route("/publisher-orders/<int:order_id>/confirm", methods=["POST"])
+def confirm_delivery(order_id):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    
+    if session.get("role", "").lower() != "admin":
+        abort(403)
+
+    query = """
+        SET NOCOUNT ON;
+        DECLARE @confirmed TABLE (quantity INT);
+
+        UPDATE dbo.PublisherOrders
+        SET status = 'Confirmed'
+        OUTPUT INSERTED.quantity INTO @confirmed (quantity)
+        WHERE publisher_order_id = ?
+          AND status = 'Pending';
+
+        SELECT quantity FROM @confirmed;
+    """
+
+    with closing(get_connection()) as conn:
+        cursor = conn.cursor()
+        cursor.execute(query, order_id)
+        confirmed_order = cursor.fetchone()
+        conn.commit()
+
+    if confirmed_order:
+        flash(
+            f"Delivery confirmed. {confirmed_order.quantity} copies added to stock.",
+            "success",
+        )
+    else:
+        flash("This order is no longer pending.", "info")
+
+    return redirect(url_for("publisher_orders"))
 
 if __name__ == "__main__":
     app.run(port=5001)
