@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Reports · Bookstore{% endblock %}
+{% block content %}<section class="catalog-page"><header class="catalog-heading"><h1>Sales reports</h1></header>
+{% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+<form method="get" class="catalog-filters"><div class="form-field"><label for="start">Start date</label><input type="date" name="start" id="start" value="{{ start }}" required></div><div class="form-field"><label for="end">End date</label><input type="date" name="end" id="end" value="{{ end }}" required></div><div class="catalog-filter-actions"><button class="button button--primary">Generate report</button></div></form>
+{% if sales %}<section class="catalog-results"><h2>Sales in selected period</h2><p>Copies sold: {{ sales.total_books_sold }}</p><p>Total revenue: {{ "%.2f"|format(sales.total_sales) }}</p></section>{% endif %}
+<section class="catalog-results"><h2>Top five customers in the last three months</h2>
+{% if customers %}<div class="inventory-table-wrap"><table class="inventory-table"><thead><tr><th>Customer</th><th>Total spent</th></tr></thead><tbody>{% for customer in customers %}<tr><td>{{ customer.first_name }} {{ customer.last_name }}</td><td>{{ "%.2f"|format(customer.total_spent) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>No purchases in this period.</p>{% endif %}</section></section>{% endblock %}

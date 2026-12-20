@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Checkout · Bookstore{% endblock %}
+{% block content %}
+<section class="login-page"><div class="login-card">
+    <h1>Checkout</h1>
+    {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
+    {% if items %}
+    <p>Total: {{ "%.2f"|format(cart_total) }}</p>
+    <p>Use a test card number for this classroom payment simulation.</p>
+    <form method="post" class="login-form">
+        <div class="form-field"><label for="card_number">Card number</label><input id="card_number" name="card_number" inputmode="numeric" required></div>
+        <div class="form-field"><label for="expiry">Expiry date</label><input id="expiry" type="month" name="expiry" required></div>
+        <button class="button button--primary">Place order</button>
+    </form>
+    {% else %}<p>Your cart is empty.</p>{% endif %}
+    <p><a href="{{ url_for('cart') }}">Back to cart</a></p>
+</div></section>
+{% endblock %}

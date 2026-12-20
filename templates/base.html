@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Home · Bookstore{% endblock %}</title>
+    <title>{% block title %}Home Â· Bookstore{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -23,6 +23,7 @@
                 {% elif account_role == 'customer' %}
                     <a href="/catalog">Catalog</a>
                     <a href="{{ url_for('cart') }}">Cart</a>
+                    <a href="{{ url_for('orders') }}">Orders</a>
                 {% else %}
                     <a href="/login">Sign in</a>
                 {% endif %}
@@ -50,7 +51,7 @@
                     </div>
                 {% else %}
                     <h1 id="home-title">Find your next read.</h1>
-                    <p>Browse the catalog, check what’s in stock, and keep track of your orders.</p>
+                    <p>Browse the catalog, check whatâ€™s in stock, and keep track of your orders.</p>
                     <div class="home-hero__actions">
                         {% if account_role == 'customer' %}
                             <a class="button button--primary" href="/catalog">Browse books</a>

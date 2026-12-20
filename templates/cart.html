@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Cart · Bookstore{% endblock %}
+{% block title %}Cart Â· Bookstore{% endblock %}
 
 {% block content %}
 {% set cart_items = items|default([], true) %}
@@ -10,6 +10,7 @@
         <h1 id="cart-title">Your cart</h1>
     </header>
 
+    {% if error %}<p class="login-error" role="alert">{{ error }}</p>{% endif %}
     <div class="catalog-results">
         {% if cart_items %}
             <div class="inventory-table-wrap"
@@ -22,16 +23,24 @@
                             <th scope="col">Book</th>
                             <th scope="col">Quantity</th>
                             <th scope="col">Unit price</th>
-                            <th scope="col">Subtotal</th>
+                            <th scope="col">Subtotal</th><th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for item in cart_items %}
                             <tr>
                                 <th scope="row">{{ item.title }}</th>
-                                <td>{{ item.quantity }}</td>
+                                <td><form method="post" action="{{ url_for('cart_action', action='update') }}" class="form-field">
+                                    <input type="hidden" name="isbn" value="{{ item.isbn }}">
+                                    <input type="number" name="quantity" min="1" max="{{ item.stock_quantity }}" value="{{ item.quantity }}" required>
+                                    <button class="button button--secondary">Update</button>
+                                </form></td>
                                 <td>{{ "%.2f"|format(item.unit_price) }}</td>
                                 <td>{{ "%.2f"|format(item.subtotal) }}</td>
+                                <td><form method="post" action="{{ url_for('cart_action', action='remove') }}">
+                                    <input type="hidden" name="isbn" value="{{ item.isbn }}">
+                                    <button class="button button--secondary">Remove</button>
+                                </form></td>
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -50,6 +59,12 @@
         {% endif %}
     </div>
 
+    {% if cart_items %}
+    <div class="inventory-actions">
+        <a class="button button--primary" href="{{ url_for('checkout') }}">Checkout</a>
+        <form method="post" action="{{ url_for('cart_action', action='clear') }}"><button class="button button--secondary">Clear cart</button></form>
+    </div>
+    {% endif %}
     <p>
         <a class="button button--secondary" href="{{ url_for('catalog') }}">
             Continue browsing
