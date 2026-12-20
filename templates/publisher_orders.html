@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Publisher Orders · Bookstore{% endblock %}
+
+{% set search = request.args.get("q", "").strip() %}
+
+{% block content %}
+<section class="inventory-page" aria-labelledby="publisher-orders-title">
+    <header class="inventory-heading">
+        <h1 id="publisher-orders-title">Publisher orders</h1>
+        <a class="button button--secondary" href="{{ url_for('inventory') }}">
+            Back to inventory
+        </a>
+    </header>
+
+    <form class="inventory-search" method="get" action="{{ url_for('publisher_orders') }}">
+    <div class="form-field">
+        <label for="publisher-order-search">Search by book title or ISBN</label>
+        <input
+            id="publisher-order-search"
+            name="q"
+            type="search"
+            value="{{ search }}"
+        >
+    </div>
+
+    <button class="button button--primary" type="submit">Search</button>
+
+    {% if search %}
+        <a class="button button--secondary" href="{{ url_for('publisher_orders') }}">
+            Clear search
+        </a>
+    {% endif %}
+    </form>
+
+    <div class="inventory-results">
+        {% if orders %}
+            <div class="inventory-table-wrap"
+                 role="region"
+                 aria-labelledby="publisher-orders-title"
+                 tabindex="0">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Order ID</th>
+                            <th scope="col">Book</th>
+                            <th scope="col">ISBN</th>
+                            <th scope="col">Publisher</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Ordered on</th>
+                            <th scope="col">Confirmed on</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                            <tr>
+                                <th scope="row">{{ order.publisher_order_id }}</th>
+                                <td>{{ order.title }}</td>
+                                <td class="inventory-isbn">{{ order.isbn }}</td>
+                                <td>{{ order.publisher_name }}</td>
+                                <td>{{ order.quantity }}</td>
+                                <td>{{ order.status }}</td>
+                                <td>{{ order.ordered_at.strftime('%d %b %Y, %H:%M') }}</td>
+                                <td>
+                                    {% if order.confirmed_at %}
+                                        {{ order.confirmed_at.strftime('%d %b %Y, %H:%M') }}
+                                    {% else %}
+                                        &mdash;
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+            <div class="catalog-empty">
+                {% if search %}
+                    <p>No publisher orders match your search. Try another book title or ISBN.</p>
+                {% else %}
+                    <p>There are no publisher orders yet.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

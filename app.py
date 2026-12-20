@@ -465,6 +465,38 @@ def inventory_add():
         error=error,
     ), status
 
+@app.route("/publisher-orders")
+def publisher_orders():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    
+    if session.get("role", "").lower() != "admin":
+        abort(403)
+    
+    search = request.args.get("q", "").strip()
+    
+    query = """
+        SELECT po.publisher_order_id, po.isbn, b.title, p.name AS 'publisher_name', po.quantity, po.status, po.ordered_at, po.confirmed_at
+        FROM dbo.PublisherOrders po
+        JOIN dbo.Books b ON po.isbn = b.isbn
+        JOIN dbo.Publishers p ON po.publisher_id = p.publisher_id
+        """
+    
+    params = []
+
+    if search:
+            query += "\nWHERE b.title LIKE ? OR po.isbn = ?"
+            params = [f"%{search}%", search]
+    
+    query += "\nORDER BY po.status DESC, po.ordered_at DESC"
+
+    with closing(get_connection()) as conn:
+        cursor = conn.cursor()
+        cursor.execute(query, params)
+        orders = cursor.fetchall()
+    
+    return render_template("publisher_orders.html", orders=orders)
+    
 
 if __name__ == "__main__":
     app.run(port=5001)
