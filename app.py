@@ -534,32 +534,34 @@ def confirm_delivery(order_id):
 
     return redirect(url_for("publisher_orders"))
 
-@app.route("/inventory/<isbn>/edit")
+@app.route("/inventory/<isbn>/edit", methods=["GET", "POST"])
 def edit_book(isbn):
     if "user_id" not in session:
         return redirect(url_for("login"))
-        
+
     if session.get("role", "").lower() != "admin":
         abort(403)
 
-    query = """
-        SELECT isbn, title, publisher_id, publication_year, category, selling_price, stock_quantity, reorder_threshold
-        FROM dbo.Books
-        WHERE isbn = ?
-    """
+    categories = ("Science", "Art", "Religion", "History", "Geography")
+    error = None
+    status = 200
 
     with closing(get_connection()) as conn:
         cursor = conn.cursor()
-        cursor.execute(query, isbn)
+
+        cursor.execute(
+            """
+            SELECT isbn, title, publisher_id, publication_year, category,
+                   selling_price, stock_quantity, reorder_threshold
+            FROM dbo.Books
+            WHERE isbn = ?
+            """,
+            isbn,
+        )
         book = cursor.fetchone()
 
         if book is None:
             abort(404)
-
-        cursor.execute(
-            "SELECT author_id FROM dbo.BookAuthors WHERE isbn = ?", isbn,
-        )
-        selected_authors = [str(row.author_id) for row in cursor.fetchall()]
 
         cursor.execute("SELECT publisher_id, name FROM dbo.Publishers ORDER BY name")
         publishers = cursor.fetchall()
@@ -567,26 +569,114 @@ def edit_book(isbn):
         cursor.execute("SELECT author_id, name FROM dbo.Authors ORDER BY name")
         authors = cursor.fetchall()
 
-    form = {
-        "isbn": book.isbn,
-        "title": book.title,
-        "publisher_id": str(book.publisher_id),
-        "publication_year": book.publication_year,
-        "category": book.category,
-        "selling_price": str(book.selling_price),
-        "stock_quantity": book.stock_quantity,
-        "reorder_threshold": book.reorder_threshold,
-    }
+        if request.method == "GET":
+            form = {
+                "isbn": book.isbn,
+                "title": book.title,
+                "publisher_id": str(book.publisher_id),
+                "publication_year": book.publication_year,
+                "category": book.category,
+                "selling_price": str(book.selling_price),
+                "stock_quantity": book.stock_quantity,
+                "reorder_threshold": book.reorder_threshold,
+            }
+
+            cursor.execute(
+                "SELECT author_id FROM dbo.BookAuthors WHERE isbn = ?",
+                isbn,
+            )
+            selected_authors = [str(row.author_id) for row in cursor.fetchall()]
+
+        else:
+            form = request.form.to_dict()
+            form["isbn"] = isbn
+            selected_authors = list(dict.fromkeys(request.form.getlist("author_ids")))
+
+            title = form.get("title", "").strip()
+            publisher_id = form.get("publisher_id", "")
+            category = form.get("category", "")
+            year = request.form.get("publication_year", type=int)
+            stock = request.form.get("stock_quantity", type=int)
+            threshold = request.form.get("reorder_threshold", type=int)
+
+            try:
+                price = Decimal(form.get("selling_price", ""))
+            except InvalidOperation:
+                price = None
+
+            valid_publishers = {str(row.publisher_id) for row in publishers}
+            valid_authors = {str(row.author_id) for row in authors}
+
+            if not title or len(title) > 250:
+                error = "Enter a title of up to 250 characters."
+            elif publisher_id not in valid_publishers:
+                error = "Select a publisher."
+            elif not selected_authors or not set(selected_authors) <= valid_authors:
+                error = "Select at least one valid author."
+            elif category not in categories:
+                error = "Select a category."
+            elif year is None or not 1 <= year <= 9999:
+                error = "Enter a publication year between 1 and 9999."
+            elif (
+                price is None
+                or not price.is_finite()
+                or not 0 < price <= Decimal("99999999.99")
+                or price != price.quantize(Decimal("0.01"))
+            ):
+                error = "Enter a positive price with up to two decimal places."
+            elif (
+                stock is None
+                or threshold is None
+                or not 0 <= stock <= 2147483647
+                or not 0 <= threshold <= 2147483647
+            ):
+                error = "Enter valid nonnegative whole numbers for stock and threshold."
+
+            if error:
+                status = 400
+            else:
+                try:
+                    cursor.execute(
+                        """
+                        UPDATE dbo.Books
+                        SET title = ?, publisher_id = ?, publication_year = ?,
+                            category = ?, selling_price = ?, stock_quantity = ?,
+                            reorder_threshold = ?
+                        WHERE isbn = ?
+                        """,
+                        title, int(publisher_id), year, category,
+                        price, stock, threshold, isbn,
+                    )
+
+                    cursor.execute(
+                        "DELETE FROM dbo.BookAuthors WHERE isbn = ?",
+                        isbn,
+                    )
+                    cursor.executemany(
+                        "INSERT INTO dbo.BookAuthors (isbn, author_id) VALUES (?, ?)",
+                        [(isbn, int(author_id)) for author_id in selected_authors],
+                    )
+
+                    conn.commit()
+
+                except pyodbc.IntegrityError:
+                    conn.rollback()
+                    error = "The changes could not be saved. Check the book details and try again."
+                    status = 409
+                else:
+                    flash("Book updated.", "success")
+                    return redirect(url_for("inventory"))
 
     return render_template(
         "book_form.html",
         form=form,
         publishers=publishers,
         authors=authors,
-        categories=("Science", "Art", "Religion", "History", "Geography"),
+        categories=categories,
         selected_authors=selected_authors,
         is_edit=True,
-    )
+        error=error,
+    ), status
     
 if __name__ == "__main__":
     app.run(port=5001)
