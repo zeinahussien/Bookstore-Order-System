@@ -166,9 +166,10 @@ On a fresh seed before the demo checkout, the **Science** report should show **A
 - [ ] An inventory change from above the threshold to below it creates a single order for **10 copies**. Test stock equal to the threshold and a threshold-only edit separately.
 - [ ] Confirming a pending delivery increases stock once. A repeated confirmation leaves stock at the confirmed quantity.
 
-### Current trigger boundary
+### Automatic restocking
 
-The current replenishment SQL uses **at or above → below**. The assignment describes **strictly above → below**. With threshold 3, both rules restock on **4 → 2**. The strict assignment rule creates zero orders on **3 → 2** or a threshold-only edit, so check these cases against the final trigger before submission. [Inventory trigger SQL](db/02_inventory.sql)
+An automatic publisher order for **10 copies** is created when stock drops from strictly above the reorder threshold to strictly below it. [Inventory trigger SQL](db/02_inventory.sql)
+
 
 ## Team contributions
 

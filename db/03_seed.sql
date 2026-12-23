@@ -14,8 +14,13 @@ SET XACT_ABORT ON;
 DECLARE @now DATETIME2(0) = SYSDATETIME();
 DECLARE @password_hash NVARCHAR(255) = N'scrypt:32768:8:1$8GqydodMjCWCpDU2Jzqc1g$385050b90583dcb3ba134ae2689b5ac5a62971e89c29db44c822ab8063fd7a07736a3533806eab52e12248cfd81a8af001e3f469115f463635834e059c3aee51';
 
-IF EXISTS (SELECT 1 FROM dbo.Users WHERE username = N'seed_admin'
-           AND email = N'seed_admin@example.test' AND role = 'Admin')
+IF EXISTS (
+    SELECT 1
+    FROM dbo.Users
+    WHERE username = N'seed_admin'
+      AND email = N'seed_admin@example.test'
+      AND role = 'Admin'
+)
 BEGIN
     PRINT 'Demo data is already installed.';
     RETURN;
@@ -24,7 +29,8 @@ END;
 BEGIN TRANSACTION;
 
     INSERT INTO dbo.Users (
-        username, password_hash, first_name, last_name, email, phone, shipping_address, role
+        username, password_hash, first_name, last_name,
+        email, phone, shipping_address, role
     )
     VALUES
         (N'seed_admin', @password_hash, N'Admin', N'Demo', N'seed_admin@example.test', NULL, NULL, 'Admin'),
@@ -55,7 +61,8 @@ BEGIN TRANSACTION;
     INSERT INTO dbo.Books (
         isbn, title, publisher_id, publication_year, selling_price,
         category, stock_quantity, reorder_threshold
-    ) VALUES
+    )
+    VALUES
         ('9789999910019', N'Atlas of the Night Sky', @north_press, 2024, 120.00, 'Science', 15, 3),
         ('9789999910026', N'The Backyard Telescope', @north_press, 2023, 100.00, 'Science', 4, 3),
         ('9789999910033', N'The Small Observatory', @south_press, 2025, 150.00, 'Science', 9, 3),
@@ -66,17 +73,26 @@ BEGIN TRANSACTION;
         ('9789999910088', N'An Introduction to World Religions', @north_press, 2021, 130.00, 'Religion', 7, 2);
 
     INSERT INTO dbo.BookAuthors (isbn, author_id)
-    VALUES ('9789999910019', @noor), ('9789999910019', @omar), ('9789999910026', @omar),
-           ('9789999910033', @noor), ('9789999910040', @lina), ('9789999910057', @lina),
-           ('9789999910064', @omar), ('9789999910071', @noor), ('9789999910088', @lina);
+    VALUES
+        ('9789999910019', @noor),
+        ('9789999910019', @omar),
+        ('9789999910026', @omar),
+        ('9789999910033', @noor),
+        ('9789999910040', @lina),
+        ('9789999910057', @lina),
+        ('9789999910064', @omar),
+        ('9789999910071', @noor),
+        ('9789999910088', @lina);
 
-    -- Historical records. The Books rows already contain current stock.
-    INSERT INTO dbo.PublisherOrders (isbn, publisher_id, quantity, status, ordered_at, confirmed_at)
+    -- The Books rows already contain the current stock.
+    INSERT INTO dbo.PublisherOrders (
+        isbn, publisher_id, quantity, status, ordered_at, confirmed_at
+    )
     VALUES
         ('9789999910040', @south_press, 10, 'Confirmed', DATEADD(DAY, -30, @now), DATEADD(DAY, -26, @now)),
         ('9789999910040', @south_press, 10, 'Pending', DATEADD(DAY, -2, @now), NULL);
 
-    -- Add past orders and their items.
+    -- Seven past orders for the sales and customer reports.
     DECLARE @order_id INT;
 
     INSERT INTO dbo.CustomerOrders (customer_id, ordered_at)
@@ -85,8 +101,9 @@ BEGIN TRANSACTION;
     SET @order_id = CONVERT(INT, SCOPE_IDENTITY());
 
     INSERT INTO dbo.CustomerOrderItems (order_id, isbn, quantity, unit_price)
-    VALUES (@order_id, '9789999910019', 6, 120.00),
-           (@order_id, '9789999910033', 2, 150.00);
+    VALUES
+        (@order_id, '9789999910019', 6, 120.00),
+        (@order_id, '9789999910033', 2, 150.00);
 
     INSERT INTO dbo.CustomerOrders (customer_id, ordered_at)
     SELECT user_id, DATEADD(DAY, -14, @now)
@@ -96,12 +113,59 @@ BEGIN TRANSACTION;
     INSERT INTO dbo.CustomerOrderItems (order_id, isbn, quantity, unit_price)
     VALUES (@order_id, '9789999910057', 3, 200.00);
 
-    -- A ready-to-check-out cart. Buying these two copies takes stock from 4 to 2.
+    INSERT INTO dbo.CustomerOrders (customer_id, ordered_at)
+    SELECT user_id, DATEADD(DAY, -21, @now)
+    FROM dbo.Users WHERE username = N'seed_casey';
+    SET @order_id = CONVERT(INT, SCOPE_IDENTITY());
+
+    INSERT INTO dbo.CustomerOrderItems (order_id, isbn, quantity, unit_price)
+    VALUES (@order_id, '9789999910026', 4, 100.00);
+
+    INSERT INTO dbo.CustomerOrders (customer_id, ordered_at)
+    SELECT user_id, DATEADD(DAY, -28, @now)
+    FROM dbo.Users WHERE username = N'seed_dana';
+    SET @order_id = CONVERT(INT, SCOPE_IDENTITY());
+
+    INSERT INTO dbo.CustomerOrderItems (order_id, isbn, quantity, unit_price)
+    VALUES
+        (@order_id, '9789999910019', 2, 120.00),
+        (@order_id, '9789999910064', 2, 110.00);
+
+    INSERT INTO dbo.CustomerOrders (customer_id, ordered_at)
+    SELECT user_id, DATEADD(DAY, -35, @now)
+    FROM dbo.Users WHERE username = N'seed_ellis';
+    SET @order_id = CONVERT(INT, SCOPE_IDENTITY());
+
+    INSERT INTO dbo.CustomerOrderItems (order_id, isbn, quantity, unit_price)
+    VALUES
+        (@order_id, '9789999910033', 3, 150.00),
+        (@order_id, '9789999910088', 1, 130.00);
+
+    INSERT INTO dbo.CustomerOrders (customer_id, ordered_at)
+    SELECT user_id, DATEADD(DAY, -42, @now)
+    FROM dbo.Users WHERE username = N'seed_farah';
+    SET @order_id = CONVERT(INT, SCOPE_IDENTITY());
+
+    INSERT INTO dbo.CustomerOrderItems (order_id, isbn, quantity, unit_price)
+    VALUES
+        (@order_id, '9789999910026', 2, 100.00),
+        (@order_id, '9789999910071', 1, 95.00);
+
+    INSERT INTO dbo.CustomerOrders (customer_id, ordered_at)
+    SELECT user_id, DATEADD(DAY, -49, @now)
+    FROM dbo.Users WHERE username = N'seed_alex';
+    SET @order_id = CONVERT(INT, SCOPE_IDENTITY());
+
+    INSERT INTO dbo.CustomerOrderItems (order_id, isbn, quantity, unit_price)
+    VALUES (@order_id, '9789999910057', 1, 200.00);
+
+    -- Buying these two copies takes Telescope stock from 4 to 2.
     INSERT INTO dbo.CartItems (customer_id, isbn, quantity)
     SELECT user_id, '9789999910026', 2
     FROM dbo.Users
     WHERE username = N'seed_farah';
 
 COMMIT TRANSACTION;
+
 PRINT 'Bookstore demo data installed.';
 GO
