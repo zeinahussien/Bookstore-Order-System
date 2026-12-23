@@ -3,14 +3,13 @@ from contextlib import closing
 
 import pyodbc
 from flask import Flask, redirect, render_template, request, session, url_for, abort, flash
-from werkzeug.security import check_password_hash, generate_password_hash
 from decimal import Decimal, InvalidOperation
 
 from db import get_connection
 from datetime import date
 from features.shopping import execute_cart, cart_error
 from features.reports import publisher_order_count, sales_report, top_customers, pending_publisher_orders, top_books_by_category
-from features.accounts import get_user_by_id, update_profile, update_password
+from features.accounts import authenticate_user, get_user_by_id, update_profile, update_password, register_user
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["BOOKSTORE_SECRET_KEY"]
@@ -29,33 +28,23 @@ def login():
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
 
-    query = """
-        SELECT user_id, password_hash, role
-        FROM dbo.Users
-        WHERE username = ?
-    """
+    user = authenticate_user(username, password)
 
-    with closing(get_connection()) as conn:
-        cursor = conn.cursor()
-        cursor.execute(query, username)
-        user = cursor.fetchone()
-
-    if user is None or not check_password_hash(user.password_hash, password):
+    if user is None:
         return render_template(
             "login.html",
             error="Invalid username or password.",
-            username=username
-            ), 401
-        
-    session.clear()
-    session["user_id"] = user.user_id
-    session["role"] = user.role
+            username=username,
+        ), 401
 
-    if user.role.lower() == "admin":
+    session.clear()
+    session["user_id"] = user["user_id"]
+    session["role"] = user["role"]
+
+    if user["role"].lower() == "admin":
         return redirect(url_for("inventory"))
 
     return redirect(url_for("catalog"))
-
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -63,66 +52,46 @@ def register():
         return render_template("register.html")
 
     fields = (
+        "username",
         "first_name",
         "last_name",
         "email",
         "phone",
         "shipping_address",
-        "username"
     )
 
     form = {field: request.form.get(field, "").strip() for field in fields}
     password = request.form.get("password", "")
 
-    if not all(form.values()) or not password:
+    try:
+        register_user(password=password, **form)
+    except ValueError as error:
+        status = 409 if isinstance(error.__cause__, pyodbc.IntegrityError) else 400
         return render_template(
             "register.html",
-            error="Please fill in all fields.",
+            error=str(error),
             form=form,
-        ), 400
-
-    query = """
-        INSERT INTO dbo.Users (
-            username, password_hash, first_name, last_name, email, phone, shipping_address, role)
-            VALUES (?,?,?,?,?,?,?, 'Customer')
-    """
-
-    try:
-        with closing(get_connection()) as conn:
-            cursor = conn.cursor()
-            cursor.execute(
-                query,
-                form["username"],
-                generate_password_hash(password),
-                form["first_name"],
-                form["last_name"],
-                form["email"],
-                form["phone"],
-                form["shipping_address"],
-            )
-            conn.commit()
-
-    except pyodbc.IntegrityError as error:
-        if "(2601)" in str(error) or "(2627)" in str(error):
-            return render_template(
-                "register.html",
-                error="That username or email is already in use.",
-                form=form,
-            ), 409
-        raise
+        ), status
 
     return redirect(url_for("login"))
 
-
-
 @app.route("/logout", methods=["POST"])
 def logout():
-    if session.get("role", "").lower() == "customer" and session.get("user_id"):
+    user_id = session.get("user_id")
+    role = session.get("role", "").lower()
+    cart_clear_failed = False
+
+    if role == "customer" and user_id is not None:
         try:
-            execute_cart(session["user_id"], "clear")
-        except (pyodbc.Error, ValueError) as error:
-            return render_template("cart.html", error=cart_error(error)), 409
+            execute_cart(user_id, "clear")
+        except (pyodbc.Error, ValueError):
+            cart_clear_failed = True
+
     session.clear()
+
+    if cart_clear_failed:
+        flash("You signed out, but we couldn’t clear your cart.", "info")
+
     return redirect(url_for("home"))
 
 @app.route("/catalog")
