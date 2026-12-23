@@ -49,7 +49,7 @@ CREATE OR ALTER TRIGGER trg_books_AutoRestock
                   INNER JOIN
                   deleted AS d
                   ON i.isbn = d.isbn
-           WHERE  d.stock_quantity > d.reorder_threshold
+           WHERE  d.stock_quantity > i.reorder_threshold
                   AND i.stock_quantity < i.reorder_threshold;
        END
 
